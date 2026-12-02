@@ -87,7 +87,7 @@ var providerConfigs = map[string]func() ProviderConfig{
 // have landed ahead of their provisioner. Their configs load and
 // validate, and get a schema; the CLI's verbs refuse them by name. A
 // provider leaves this set in the change that adds its provisioner.
-var configOnly = map[string]bool{ProviderApplecontainer: true}
+var configOnly = map[string]bool{}
 
 // ConfigOnly reports whether provider is registered without a
 // provisioner.
@@ -137,7 +137,7 @@ type CommonConfig struct {
 	PortForwards []PortForward     `yaml:"portForwards,omitempty" json:"portForwards,omitempty" jsonschema:"description=Host->guest TCP port forwards. Defaults to 6443/80/443 when omitted. Must include a guest:6443 entry so the host's kubectl can reach the API server."`
 	Registries   Registries        `yaml:"registries,omitempty"   json:"registries,omitempty"   jsonschema:"description=k3s registries.yaml content. Written to /etc/rancher/k3s/registries.yaml on the node before k3s starts. ${VAR} substitution is supported on credential and endpoint fields."`
 	Gateway      GatewayConfig     `yaml:"gateway,omitempty"      json:"gateway,omitempty"      jsonschema:"description=Bundled Envoy Gateway install. Skip the install entirely (no CRDs / controller / GatewayClass) by setting skip:true; rename the default GatewayClass via name."`
-	CertManager  CertManagerConfig `yaml:"certManager,omitempty"  json:"certManager,omitempty"  jsonschema:"description=Bundled cert-manager install with y-cluster's CA ClusterIssuer. qemu and docker install it; skip the install entirely (no CRDs / controller / cainjector / webhook / issuers) by setting skip:true. The other providers never install it."`
+	CertManager  CertManagerConfig `yaml:"certManager,omitempty"  json:"certManager,omitempty"  jsonschema:"description=Bundled cert-manager install with y-cluster's CA ClusterIssuer. qemu, docker and applecontainer install it; skip the install entirely (no CRDs / controller / cainjector / webhook / issuers) by setting skip:true. The other providers never install it."`
 	Storage      StorageConfig     `yaml:"storage,omitempty"      json:"storage,omitempty"      jsonschema:"description=Bundled local-path-provisioner install. Defaults give a predictable on-disk layout (/data/yolean/<ns>_<pvc>) and Retain reclaim so PV content survives PVC delete and an appliance upgrade rebinds the same directory by name."`
 	Lifetime     LifetimeConfig    `yaml:"lifetime,omitempty"    json:"lifetime,omitempty"     jsonschema:"description=Cost-control auto-expiry. maxRun sets a wall-clock budget counted from when the cluster STARTS (not from provision); on expiry a local cluster runs onExpiry (stop by default) and a GCP appliance is deleted by GCP-native max-run-duration. Empty maxRun disables."`
 }
@@ -364,8 +364,9 @@ func (g GatewayConfig) validateRelease() error {
 //   - skip: false (default)  install cert-manager and the issuers
 //   - skip: true             no cert-manager CRDs, deployments, or issuers
 //
-// qemu and docker install it. multipass, hetzner and glesys never do,
-// so skip:true holds on every provider and the key stays portable.
+// qemu, docker and applecontainer install it. multipass, hetzner and
+// glesys never do, so skip:true holds on every provider and the key
+// stays portable.
 type CertManagerConfig struct {
 	// Skip omits the entire install. Useful for test clusters that
 	// issue no certificates: saves the release manifest download, three

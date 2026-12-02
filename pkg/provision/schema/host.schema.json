@@ -75,7 +75,7 @@
         },
         "certManager": {
           "$ref": "#/$defs/CertManagerConfig",
-          "description": "Bundled cert-manager install with y-cluster's CA ClusterIssuer. qemu and docker install it; skip the install entirely (no CRDs / controller / cainjector / webhook / issuers) by setting skip:true. The other providers never install it."
+          "description": "Bundled cert-manager install with y-cluster's CA ClusterIssuer. qemu"
         },
         "context": {
           "default": "local",

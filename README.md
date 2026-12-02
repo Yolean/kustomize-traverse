@@ -19,6 +19,7 @@ discovered when omitted: multipass, then qemu, then docker):
 | `qemu` | k3s in a KVM VM | Linux with `/dev/kvm`; the only provider that exports appliances |
 | `docker` | k3s in a container | anywhere a docker daemon runs; what CI uses |
 | `multipass` | k3s in a Multipass VM | macOS and Linux |
+| `applecontainer` | k3s in a container on Apple's [container](https://github.com/apple/container) tool, its own micro-VM | macOS 26; the smallest local footprint; `stop` and `start` give back the memory the VM never returns |
 | `hetzner` | k3s on a Hetzner Cloud server | paid; tears itself down in-cluster when `lifetime` expires |
 | `glesys` | Talos Linux on a GleSYS KVM server | paid; the node and a kubeconfig context, nothing installed on top; `talosctl` for node access |
 | `host` | k3s on a machine y-cluster does not create | the machine's own tooling applies `k3s bundle` as root; `kubeconfig import` and `platform install` do the rest; `provision` and `teardown` refuse it |
@@ -27,8 +28,8 @@ Subcommand groups:
 
 - **provision / teardown** -- bring a k3s cluster up with Envoy
   Gateway and local-path storage installed, or remove it. `teardown`
-  without `-c` lists the clusters this host knows about. qemu and
-  docker clusters also get cert-manager with y-cluster's CA
+  without `-c` lists the clusters this host knows about. qemu,
+  docker and applecontainer clusters also get cert-manager with y-cluster's CA
   ClusterIssuer (`y-cluster-ca`); `certManager: {skip: true}` in
   `y-cluster-provision.yaml` leaves it out, as `gateway: {skip: true}`
   does Envoy Gateway.
