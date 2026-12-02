@@ -396,7 +396,7 @@ func dockerHostPorts(cfg config.DockerConfig) []string {
 func buildHostConfig(cfg config.DockerConfig) (*container.HostConfig, network.PortSet, error) {
 	bind := cfg.BindAddress
 	if bind == "" {
-		bind = config.DockerDefaultBindAddress
+		bind = config.DefaultBindAddress
 	}
 	hostIP, err := netip.ParseAddr(bind)
 	if err != nil || !hostIP.Is4() {

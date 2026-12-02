@@ -133,7 +133,7 @@ func TestDocker_BindAddress(t *testing.T) {
 		{"localhost", "bindAddress"},
 		{"::1", "bindAddress"},
 	} {
-		c := &DockerConfig{CommonConfig: CommonConfig{Provider: ProviderDocker}, BindAddress: tc.bind}
+		c := &DockerConfig{CommonConfig: CommonConfig{Provider: ProviderDocker}, PublishConfig: PublishConfig{BindAddress: tc.bind}}
 		c.ApplyDefaults()
 		err := c.Validate()
 		if tc.wantErr == "" && err != nil {

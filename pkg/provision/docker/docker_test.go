@@ -121,7 +121,7 @@ func TestBuildHostConfig_PortBindingsHaveValidHostIP(t *testing.T) {
 func TestBuildHostConfig_BindAddress(t *testing.T) {
 	forwards := []config.PortForward{{Host: "6443", Guest: "6443"}, {Host: "443", Guest: "443"}}
 	for bind, want := range map[string]string{"": "127.0.0.1", "127.0.0.1": "127.0.0.1", "0.0.0.0": "0.0.0.0"} {
-		cfg := config.DockerConfig{CommonConfig: config.CommonConfig{PortForwards: forwards}, BindAddress: bind}
+		cfg := config.DockerConfig{CommonConfig: config.CommonConfig{PortForwards: forwards}, PublishConfig: config.PublishConfig{BindAddress: bind}}
 		hc, _, err := buildHostConfig(cfg)
 		if err != nil {
 			t.Fatalf("bindAddress %q: %v", bind, err)
@@ -134,7 +134,7 @@ func TestBuildHostConfig_BindAddress(t *testing.T) {
 			}
 		}
 	}
-	if _, _, err := buildHostConfig(config.DockerConfig{CommonConfig: config.CommonConfig{PortForwards: forwards}, BindAddress: "::1"}); err == nil {
+	if _, _, err := buildHostConfig(config.DockerConfig{CommonConfig: config.CommonConfig{PortForwards: forwards}, PublishConfig: config.PublishConfig{BindAddress: "::1"}}); err == nil {
 		t.Error("an IPv6 bindAddress must be refused")
 	}
 }
