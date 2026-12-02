@@ -42,7 +42,7 @@ Subcommand groups:
   `platform install --check` reports drift without applying.
 - **stop / start / pause / resume** -- keep the disk, drop the
   compute. `stop` works on every provider; the rest are qemu-only
-  (`start` also handles hetzner).
+  (`start` also handles hetzner, glesys and applecontainer).
 - **prepare-export / export / import, manifests add / replace / rm**
   -- the appliance path: ship a qemu cluster's disk as qcow2, raw,
   vmdk, ova or a GCE image tarball, with its `/data/yolean` as a
