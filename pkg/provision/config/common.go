@@ -44,12 +44,13 @@ import (
 // the enum, and per-provider schema post-processing replaces it
 // with a const constraint.
 const (
-	ProviderQEMU      = "qemu"
-	ProviderDocker    = "docker"
-	ProviderMultipass = "multipass"
-	ProviderHetzner   = "hetzner"
-	ProviderGlesys    = "glesys"
-	ProviderHost      = "host"
+	ProviderQEMU           = "qemu"
+	ProviderDocker         = "docker"
+	ProviderMultipass      = "multipass"
+	ProviderHetzner        = "hetzner"
+	ProviderGlesys         = "glesys"
+	ProviderHost           = "host"
+	ProviderApplecontainer = "applecontainer"
 )
 
 // ProviderConfig is one provider's y-cluster-provision.yaml, as
@@ -73,19 +74,20 @@ func (c *CommonConfig) Common() *CommonConfig { return c }
 // it, and AllProviders and schemagen's list of schemas derive from
 // it, so a provider is either known to all of them or to none.
 var providerConfigs = map[string]func() ProviderConfig{
-	ProviderQEMU:      func() ProviderConfig { return &QEMUConfig{} },
-	ProviderDocker:    func() ProviderConfig { return &DockerConfig{} },
-	ProviderMultipass: func() ProviderConfig { return &MultipassConfig{} },
-	ProviderHetzner:   func() ProviderConfig { return &HetznerConfig{} },
-	ProviderGlesys:    func() ProviderConfig { return &GlesysConfig{} },
-	ProviderHost:      func() ProviderConfig { return &HostConfig{} },
+	ProviderQEMU:           func() ProviderConfig { return &QEMUConfig{} },
+	ProviderDocker:         func() ProviderConfig { return &DockerConfig{} },
+	ProviderMultipass:      func() ProviderConfig { return &MultipassConfig{} },
+	ProviderHetzner:        func() ProviderConfig { return &HetznerConfig{} },
+	ProviderGlesys:         func() ProviderConfig { return &GlesysConfig{} },
+	ProviderHost:           func() ProviderConfig { return &HostConfig{} },
+	ProviderApplecontainer: func() ProviderConfig { return &ApplecontainerConfig{} },
 }
 
 // configOnly lists providers whose config type, validation and schema
 // have landed ahead of their provisioner. Their configs load and
 // validate, and get a schema; the CLI's verbs refuse them by name. A
 // provider leaves this set in the change that adds its provisioner.
-var configOnly = map[string]bool{}
+var configOnly = map[string]bool{ProviderApplecontainer: true}
 
 // ConfigOnly reports whether provider is registered without a
 // provisioner.
