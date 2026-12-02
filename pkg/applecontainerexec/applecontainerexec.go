@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -33,9 +34,23 @@ const SystemStartCommand = "container system start"
 // and returns combined stdout+stderr. Errors carry the captured
 // output verbatim so the operator sees the CLI's diagnostic.
 func Run(ctx context.Context, stdin io.Reader, args ...string) ([]byte, error) {
+	return run(ctx, stdin, nil, args...)
+}
+
+// RunWithEnv is Run with env added to the CLI's environment. A
+// `-e NAME` argument without a value has the CLI copy NAME from
+// there, which keeps the value out of args and so out of errors.
+func RunWithEnv(ctx context.Context, env []string, args ...string) ([]byte, error) {
+	return run(ctx, nil, env, args...)
+}
+
+func run(ctx context.Context, stdin io.Reader, env []string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, Binary, args...)
 	if stdin != nil {
 		cmd.Stdin = stdin
+	}
+	if env != nil {
+		cmd.Env = append(os.Environ(), env...)
 	}
 	var buf bytes.Buffer
 	cmd.Stdout = &buf

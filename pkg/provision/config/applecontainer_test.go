@@ -45,6 +45,7 @@ func TestApplecontainer_Validate(t *testing.T) {
 		{"IPv6 bind", func(c *ApplecontainerConfig) { c.BindAddress = "::1" }, "bindAddress"},
 		{"fractional memory", func(c *ApplecontainerConfig) { c.Memory = "4g" }, "memory"},
 		{"server config", func(c *ApplecontainerConfig) { c.K3s.ServerConfig = map[string]any{"node-label": []any{"a=b"}} }, "serverConfig"},
+		{"empty host port", func(c *ApplecontainerConfig) { c.PortForwards = append(c.PortForwards, PortForward{Guest: "8080"}) }, "host port"},
 		{"all interfaces", func(c *ApplecontainerConfig) { c.BindAddress = "0.0.0.0" }, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

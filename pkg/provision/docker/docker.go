@@ -629,17 +629,30 @@ func (c *Cluster) waitForHostAPIServer(ctx context.Context) error {
 	return c.pollHostAPIServerReadyz(ctx, hostAPIServerReadyTimeout, hostAPIServerReadyInterval)
 }
 
+// WaitHostAPIServer is waitForHostAPIServer for another provider
+// whose runtime publishes the apiserver port the way docker does.
+func WaitHostAPIServer(ctx context.Context, contextName string, logger *zap.Logger) error {
+	return pollHostReadyz(ctx, contextName, logger, hostAPIServerReadyTimeout, hostAPIServerReadyInterval)
+}
+
 // pollHostAPIServerReadyz is the parameterised body of
 // waitForHostAPIServer; the timeout and interval are arguments so
 // tests can drive the loop with a fake kubectl on $PATH at sub-second
 // resolution.
 func (c *Cluster) pollHostAPIServerReadyz(ctx context.Context, timeout, interval time.Duration) error {
-	c.logger.Info("waiting for host apiserver", zap.String("context", c.cfg.Context))
+	return pollHostReadyz(ctx, c.cfg.Context, c.logger, timeout, interval)
+}
+
+func pollHostReadyz(ctx context.Context, contextName string, logger *zap.Logger, timeout, interval time.Duration) error {
+	if logger == nil {
+		logger = zap.NewNop()
+	}
+	logger.Info("waiting for host apiserver", zap.String("context", contextName))
 	deadline := time.Now().Add(timeout)
 	var lastErr error
 	for {
 		probe := exec.CommandContext(ctx, "kubectl",
-			"--context="+c.cfg.Context,
+			"--context="+contextName,
 			"get", "--raw=/readyz",
 		)
 		// Discard noisy intermediate failures; surface only the
@@ -650,7 +663,7 @@ func (c *Cluster) pollHostAPIServerReadyz(ctx context.Context, timeout, interval
 		}
 		lastErr = fmt.Errorf("%w: %s", err, strings.TrimSpace(string(out)))
 		if time.Now().After(deadline) {
-			return fmt.Errorf("apiserver /readyz never returned 200 within %s on context %q: %v", timeout, c.cfg.Context, lastErr)
+			return fmt.Errorf("apiserver /readyz never returned 200 within %s on context %q: %v", timeout, contextName, lastErr)
 		}
 		select {
 		case <-ctx.Done():

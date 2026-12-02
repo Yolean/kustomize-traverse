@@ -33,6 +33,12 @@ func (c *ApplecontainerConfig) Validate() error {
 	if err := c.validateCommon(ProviderApplecontainer); err != nil {
 		return err
 	}
+	for i, pf := range c.PortForwards {
+		// Unlike docker, `container run -p` cannot pick a free host port.
+		if pf.Host == "" {
+			return errInvalid("portForwards[%d] (guest %s) needs a host port; applecontainer cannot assign one", i, pf.Guest)
+		}
+	}
 	if err := c.validatePublish(); err != nil {
 		return err
 	}
