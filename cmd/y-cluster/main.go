@@ -337,16 +337,23 @@ func provisionCmd() *cobra.Command {
 		Short: "Create a local Kubernetes cluster",
 		Long: `Create a local Kubernetes cluster from y-cluster-provision.yaml in
 the -c directory. The config's 'provider:' field selects the
-backend (qemu, docker, or multipass). When 'provider:' is omitted,
-y-cluster runs a runtime probe and picks one:
+backend (qemu, docker, multipass, applecontainer, ...). When
+'provider:' is omitted, y-cluster runs a runtime probe and picks
+one:
 
   multipass CLI + daemon reachable         -> multipass
+  macOS + 'container system status' OK     -> applecontainer
   Linux + /dev/kvm + qemu-system-x86_64    -> qemu
   docker CLI + 'docker info' OK            -> docker
 
-multipass wins ahead of qemu/docker because it's the only macOS
-path to a real VM, and on Linux it isn't installed by default --
-its presence means the user explicitly chose it.
+multipass wins ahead of the rest because it was the first macOS
+path to a real VM, so a host that has it keeps the provider it
+had, and on Linux it isn't installed by default -- its presence
+means the user explicitly chose it.
+
+applecontainer wins over docker on macOS: its services run only
+once the user started them, and it keeps a VM per cluster at a
+smaller host footprint than Docker Desktop.
 
 qemu wins over docker on Linux because it has the full
 disk-and-appliance feature surface (cloud-init seed, persistent

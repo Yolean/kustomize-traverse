@@ -12,7 +12,8 @@ $ y-cluster --help        # full subcommand list
 ```
 
 Providers, picked by `provider:` in `y-cluster-provision.yaml` (or
-discovered when omitted: multipass, then qemu, then docker):
+discovered when omitted: multipass, then applecontainer, then qemu,
+then docker):
 
 | provider | cluster node | where |
 |---|---|---|

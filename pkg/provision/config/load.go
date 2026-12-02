@@ -52,7 +52,8 @@ func LoadProvision(dir string) (ProviderConfig, error) {
 		if provider == "" {
 			return nil, fmt.Errorf(
 				"%s: provider unset and discovery found none of multipass "+
-					"(needs `multipass version`), qemu (needs /dev/kvm + "+
+					"(needs `multipass version`), applecontainer (needs macOS "+
+					"and `container system status`), qemu (needs /dev/kvm + "+
 					"qemu-system-x86_64 on Linux), or docker (needs "+
 					"`docker info` to succeed); set `provider:` in the config",
 				path)

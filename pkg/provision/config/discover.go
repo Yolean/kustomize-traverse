@@ -18,16 +18,22 @@ import (
 // Heuristic, top to bottom:
 //
 //  1. multipass CLI present + daemon reachable -> multipass
-//  2. Linux + /dev/kvm + qemu-system-x86_64    -> qemu
-//  3. docker CLI present + `docker info` OK    -> docker
+//  2. macOS + container CLI + services running -> applecontainer
+//  3. Linux + /dev/kvm + qemu-system-x86_64    -> qemu
+//  4. docker CLI present + `docker info` OK    -> docker
 //
-// multipass wins ahead of qemu/docker because:
+// multipass wins ahead of the rest because:
 //
-//   - On macOS, multipass is the only path to a real VM; the qemu
-//     provisioner errors out without /dev/kvm.
+//   - On macOS it was the first path to a real VM (the qemu
+//     provisioner errors out without /dev/kvm), and a host that has
+//     it keeps getting the provider it got before applecontainer.
 //   - On Linux, multipass isn't installed by default -- the user has
 //     explicitly chosen it, so honouring that choice is the least
 //     surprising thing.
+//
+// applecontainer wins over docker on macOS: its services run only
+// once the user has started them, and it keeps a VM boundary per
+// cluster at a smaller host footprint than Docker Desktop's VM.
 //
 // qemu wins over docker on Linux because it has the full
 // disk-and-appliance feature surface (cloud-init seed,
@@ -68,6 +74,9 @@ func defaultDiscoverProvider() string {
 func probeProvider() string {
 	if multipassReachable() {
 		return ProviderMultipass
+	}
+	if runtime.GOOS == "darwin" && applecontainerReachable() {
+		return ProviderApplecontainer
 	}
 	if runtime.GOOS == "linux" && hasKVM() && hasBinary("qemu-system-x86_64") {
 		return ProviderQEMU
@@ -117,4 +126,15 @@ func multipassReachable() bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	return exec.CommandContext(ctx, "multipass", "version").Run() == nil
+}
+
+// applecontainerReachable reports whether Apple's container CLI is
+// installed and `container system status` says its services run.
+func applecontainerReachable() bool {
+	if !hasBinary("container") {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	return exec.CommandContext(ctx, "container", "system", "status").Run() == nil
 }
