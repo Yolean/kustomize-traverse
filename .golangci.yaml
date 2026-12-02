@@ -9,6 +9,7 @@ run:
     - docker
     - kvm
     - multipass
+    - applecontainer
     - hetzner
 # gofmt as a lint failure: unformatted files otherwise accumulate and
 # every later gofmt of a touched file drags unrelated hunks along.

@@ -2,9 +2,10 @@
 
 // Package e2e holds the tests that need more than the Go toolchain:
 // a docker daemon (kwok and k3s-in-docker clusters), /dev/kvm (the
-// qemu provisioner), multipass, or a Hetzner token. Build tags select
-// what a run covers: `e2e` alone is what CI runs with docker; `kvm`,
-// `multipass` and `hetzner` add the tests for those.
+// qemu provisioner), multipass, Apple's container tool, or a Hetzner
+// token. Build tags select what a run covers: `e2e` alone is what CI
+// runs with docker; `kvm`, `multipass`, `applecontainer` and `hetzner`
+// add the tests for those.
 package e2e
 
 import (
