@@ -8,6 +8,9 @@
 #   y-cluster binary build + smoke test (the same script the
 #   release pipeline runs against the published archive)
 #
+# If Apple's container services run (macOS 26):
+#   e2e test of the applecontainer provisioner
+#
 # If Docker is reachable:
 #   e2e tests against a kwok container in Docker
 #   e2e tests against the k3s-in-docker provisioner
@@ -87,6 +90,15 @@ if [ "$(go env GOOS)" = linux ]; then
     echo "FAIL: build-linux.sh with VERSION=test-1: expected version test-1, got: $out" >&2
     exit 1
   fi
+fi
+
+if command -v container >/dev/null 2>&1 && container system status >/dev/null 2>&1; then
+  echo
+  echo "==> e2e applecontainer (-tags=e2e,applecontainer)"
+  # Its own test only: the untagged e2e tests need Docker.
+  ac_kubeconfig=$(mktemp)
+  KUBECONFIG="$ac_kubeconfig" go test -tags e2e,applecontainer -count=1 -timeout=20m -run '^TestApplecontainer' ./e2e/
+  rm "$ac_kubeconfig"
 fi
 
 if ! docker info >/dev/null 2>&1; then

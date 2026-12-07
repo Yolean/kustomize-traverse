@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/Yolean/y-cluster/pkg/applecontainerexec"
 	"github.com/Yolean/y-cluster/pkg/dockerexec"
 	"github.com/Yolean/y-cluster/pkg/multipassexec"
 	"github.com/Yolean/y-cluster/pkg/shquote"
@@ -19,13 +20,15 @@ import (
 // Routing per backend:
 //   - docker:           exec via the Docker daemon API (stdcopy demux);
 //     dockerexec.ExitError on non-zero exec exit.
+//   - applecontainer:   `container exec [-i] <name> ctr <args>`; exit
+//     status comes from the local container CLI.
 //   - qemu / hetzner:   `sudo k3s ctr <args>` over an x/crypto/ssh session;
 //     *ssh.ExitError on non-zero remote exit.
 //   - multipass:        `multipass exec <name> -- sudo k3s ctr <args>`;
 //     exit status comes from the local multipass CLI.
 //
-// `ctr` rather than `k3s ctr` for docker because the rancher/k3s
-// container image puts ctr on PATH directly. qemu and multipass
+// `ctr` rather than `k3s ctr` for docker and applecontainer because
+// the rancher/k3s container image puts ctr on PATH directly. qemu and multipass
 // both wrap in `sudo k3s ctr` because that's how the binary is
 // surfaced on a k3s VM node.
 func RunCtr(ctx context.Context, lr *LookupResult, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
@@ -42,9 +45,9 @@ func runOnNode(ctx context.Context, lr *LookupResult, binary string, args []stri
 }
 
 // execOnNode is the one place that knows how each backend reaches
-// its node. The docker backend's node is a container and takes an
-// argv; the VM backends run one command line under the node's shell,
-// over ssh or `multipass exec`.
+// its node. The docker and applecontainer backends' node is a
+// container and takes an argv; the VM backends run one command line
+// under the node's shell, over ssh or `multipass exec`.
 func execOnNode(ctx context.Context, lr *LookupResult, containerArgv []string, vmCommand string, stdin io.Reader, stdout, stderr io.Writer) error {
 	switch lr.Backend {
 	case BackendDocker:
@@ -54,6 +57,8 @@ func execOnNode(ctx context.Context, lr *LookupResult, containerArgv []string, v
 		}
 		defer func() { _ = cli.Close() }()
 		return dockerexec.Exec(ctx, cli, lr.ContainerName, containerArgv, stdin, stdout, stderr)
+	case BackendApplecontainer:
+		return applecontainerexec.Exec(ctx, lr.ContainerName, containerArgv, stdin, stdout, stderr)
 	case BackendQEMU, BackendHetzner:
 		return sshexec.ExecStream(ctx, sshexec.Target{
 			Host: lr.SSHHost, Port: lr.SSHPort,
@@ -86,7 +91,7 @@ func buildVMNodeRemote(binary string, args []string) string {
 // the canonical example is `y-cluster manifests add` writing to
 // /var/lib/y-cluster/manifests-staging/. The command runs as root
 // on the node (sudo on qemu/multipass; the k3s container's user
-// is already root for docker).
+// is already root for docker and applecontainer).
 //
 // stdin/stdout/stderr are passthrough so callers can pipe arbitrary
 // bytes (manifest YAML on stdin, command output to stdout).

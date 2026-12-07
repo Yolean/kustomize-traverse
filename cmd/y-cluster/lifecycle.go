@@ -9,6 +9,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/Yolean/y-cluster/pkg/cluster"
+	"github.com/Yolean/y-cluster/pkg/provision/applecontainer"
 	"github.com/Yolean/y-cluster/pkg/provision/glesys"
 	"github.com/Yolean/y-cluster/pkg/provision/hetzner"
 	"github.com/Yolean/y-cluster/pkg/provision/qemu"
@@ -18,10 +19,11 @@ import (
 // subcommands -- a provisioner-neutral surface with per-backend
 // depth: stop works on every provider; pause and resume are
 // qemu-only, refused for hetzner with the reason and "not yet
-// implemented" elsewhere; start handles qemu and hetzner (it
-// rehydrates from their state sidecars, so a stopped docker
+// implemented" elsewhere; start handles qemu, hetzner and glesys
+// (it rehydrates from their state sidecars, so a stopped docker
 // cluster gets the qemu "no saved state" error rather than a
-// not-implemented one).
+// not-implemented one) and applecontainer, whose stopped container
+// is its state.
 //
 // All four resolve the cluster via the kubeconfig context (the
 // same convention detect / ctr / crictl use) -- no -c <dir>
@@ -262,7 +264,7 @@ func startCmd() *cobra.Command {
 	var contextName string
 	cmd := &cobra.Command{
 		Use:   "start",
-		Short: "Start a previously-stopped cluster VM (qemu only)",
+		Short: "Start a previously-stopped cluster (qemu, hetzner, glesys, applecontainer)",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			logger := loggerFromContext(cmd.Context())
@@ -297,6 +299,15 @@ func startCmd() *cobra.Command {
 					zap.String("context", clusterName),
 					zap.String("ipv4", ipv4),
 				)
+				return nil
+			}
+			// A stopped container is found by name, as a powered-off
+			// server is by its sidecar.
+			if applecontainer.Exists(cmd.Context(), clusterName) {
+				if err := applecontainer.Start(cmd.Context(), clusterName, contextName, logger); err != nil {
+					return err
+				}
+				logger.Info("cluster started", zap.String("context", contextName))
 				return nil
 			}
 			c, err := qemu.Start(cmd.Context(), qemuCacheDir(), clusterName, logger)

@@ -17,6 +17,7 @@
 // first hit wins.
 //
 // Supported backends are docker (k3s in a privileged container),
+// applecontainer (k3s in a container on Apple's container tool),
 // qemu (k3s in a VM via QEMU/KVM), and multipass (k3s in a
 // Multipass-managed VM); ystack's lima / k3d paths are intentionally
 // not supported -- y-cluster doesn't provision those, so it can't
@@ -36,6 +37,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Yolean/y-cluster/pkg/applecontainerexec"
 	"github.com/Yolean/y-cluster/pkg/dockerexec"
 	"github.com/Yolean/y-cluster/pkg/kubeconfig"
 	"github.com/Yolean/y-cluster/pkg/multipassexec"
@@ -51,11 +53,12 @@ const DefaultContext = "local"
 type Backend string
 
 const (
-	BackendDocker    Backend = "docker"
-	BackendQEMU      Backend = "qemu"
-	BackendMultipass Backend = "multipass"
-	BackendHetzner   Backend = "hetzner"
-	BackendGlesys    Backend = "glesys"
+	BackendDocker         Backend = "docker"
+	BackendQEMU           Backend = "qemu"
+	BackendMultipass      Backend = "multipass"
+	BackendHetzner        Backend = "hetzner"
+	BackendGlesys         Backend = "glesys"
+	BackendApplecontainer Backend = "applecontainer"
 )
 
 // AllBackends is the canonical list of probed backends. Mirrors
@@ -63,19 +66,19 @@ const (
 // known backend (test helpers, error messages) read from one place
 // and a new provisioner only edits this slice plus the constants
 // above. Sorted alphabetically.
-var AllBackends = []Backend{BackendDocker, BackendGlesys, BackendHetzner, BackendMultipass, BackendQEMU}
+var AllBackends = []Backend{BackendApplecontainer, BackendDocker, BackendGlesys, BackendHetzner, BackendMultipass, BackendQEMU}
 
 // LookupResult is what Lookup returns when it finds a running
 // cluster matching a kubectl context. The Backend-specific
-// fields (ContainerName for docker; SSH* for qemu; MultipassName
-// for multipass) are populated only when the corresponding
+// fields (ContainerName for docker and applecontainer; SSH* for
+// qemu; MultipassName for multipass) are populated only when the corresponding
 // backend matches.
 type LookupResult struct {
 	Backend     Backend
 	Context     string // kubectl context name we resolved
 	ClusterName string // contexts[?].context.cluster from kubeconfig
 
-	// Docker-only.
+	// Docker and applecontainer.
 	ContainerName string
 
 	// QEMU + Hetzner share the SSH-* fields. QEMU dials
@@ -90,16 +93,17 @@ type LookupResult struct {
 }
 
 // ErrNotFound is the user-facing error for "the kubeconfig
-// context exists but no docker, qemu, multipass, or hetzner
-// cluster is running with that cluster name". Wrapped with the
+// context exists but no docker, applecontainer, qemu, multipass,
+// hetzner or glesys cluster is running with that cluster name". Wrapped with the
 // cluster + context names so the message is actionable.
-var ErrNotFound = errors.New("no running docker, qemu, multipass, hetzner, or glesys cluster matches the kubeconfig context")
+var ErrNotFound = errors.New("no running docker, applecontainer, qemu, multipass, hetzner, or glesys cluster matches the kubeconfig context")
 
 // Lookup resolves the kubectl `contextName` (defaults to
 // DefaultContext when empty) to a running cluster runtime.
 // kubeconfigPath is passed to kubectl as `--kubeconfig`; empty
 // means kubectl uses its normal $KUBECONFIG / ~/.kube/config
-// search. Probes docker, qemu, multipass, and hetzner backends.
+// search. Probes docker, qemu, multipass, applecontainer, hetzner
+// and glesys backends.
 func Lookup(ctx context.Context, kubeconfigPath, contextName string) (*LookupResult, error) {
 	if contextName == "" {
 		contextName = DefaultContext
@@ -161,6 +165,15 @@ func Lookup(ctx context.Context, kubeconfigPath, contextName string) (*LookupRes
 		}, nil
 	}
 
+	if applecontainerRunning(ctx, clusterName) {
+		return &LookupResult{
+			Backend:       BackendApplecontainer,
+			Context:       contextName,
+			ClusterName:   clusterName,
+			ContainerName: clusterName,
+		}, nil
+	}
+
 	if alive, sshKey, sshHost, sshUser := hetznerRunning(clusterName); alive {
 		return &LookupResult{
 			Backend:     BackendHetzner,
@@ -206,6 +219,18 @@ func multipassRunning(ctx context.Context, name string) bool {
 		return false
 	}
 	return running
+}
+
+// applecontainerRunning is multipassRunning for Apple's container
+// tool: a CLI shellout, free on hosts without the tool.
+func applecontainerRunning(ctx context.Context, name string) bool {
+	if !applecontainerexec.Reachable(2 * time.Second) {
+		return false
+	}
+	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	running, err := applecontainerexec.IsRunning(probeCtx, name)
+	return err == nil && running
 }
 
 // ResolveClusterName resolves contextName to its cluster entry

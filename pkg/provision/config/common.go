@@ -44,12 +44,13 @@ import (
 // the enum, and per-provider schema post-processing replaces it
 // with a const constraint.
 const (
-	ProviderQEMU      = "qemu"
-	ProviderDocker    = "docker"
-	ProviderMultipass = "multipass"
-	ProviderHetzner   = "hetzner"
-	ProviderGlesys    = "glesys"
-	ProviderHost      = "host"
+	ProviderQEMU           = "qemu"
+	ProviderDocker         = "docker"
+	ProviderMultipass      = "multipass"
+	ProviderHetzner        = "hetzner"
+	ProviderGlesys         = "glesys"
+	ProviderHost           = "host"
+	ProviderApplecontainer = "applecontainer"
 )
 
 // ProviderConfig is one provider's y-cluster-provision.yaml, as
@@ -73,12 +74,13 @@ func (c *CommonConfig) Common() *CommonConfig { return c }
 // it, and AllProviders and schemagen's list of schemas derive from
 // it, so a provider is either known to all of them or to none.
 var providerConfigs = map[string]func() ProviderConfig{
-	ProviderQEMU:      func() ProviderConfig { return &QEMUConfig{} },
-	ProviderDocker:    func() ProviderConfig { return &DockerConfig{} },
-	ProviderMultipass: func() ProviderConfig { return &MultipassConfig{} },
-	ProviderHetzner:   func() ProviderConfig { return &HetznerConfig{} },
-	ProviderGlesys:    func() ProviderConfig { return &GlesysConfig{} },
-	ProviderHost:      func() ProviderConfig { return &HostConfig{} },
+	ProviderQEMU:           func() ProviderConfig { return &QEMUConfig{} },
+	ProviderDocker:         func() ProviderConfig { return &DockerConfig{} },
+	ProviderMultipass:      func() ProviderConfig { return &MultipassConfig{} },
+	ProviderHetzner:        func() ProviderConfig { return &HetznerConfig{} },
+	ProviderGlesys:         func() ProviderConfig { return &GlesysConfig{} },
+	ProviderHost:           func() ProviderConfig { return &HostConfig{} },
+	ProviderApplecontainer: func() ProviderConfig { return &ApplecontainerConfig{} },
 }
 
 // configOnly lists providers whose config type, validation and schema
@@ -126,7 +128,7 @@ func NewProviderConfig(provider string) ProviderConfig {
 // Per-provider Validate() must call validateCommon to enforce the
 // shared invariants (provider discriminator, k3s.version present).
 type CommonConfig struct {
-	Provider     string            `yaml:"provider"               json:"provider"               jsonschema:"description=Provisioner to use. Optional in the common schema -- when omitted at provision time the host is probed (multipass daemon reachable -> multipass; Linux+/dev/kvm+qemu-system-x86_64 -> qemu; else reachable docker daemon -> docker). Per-provider schemas narrow this to a single literal and keep it required."`
+	Provider     string            `yaml:"provider"               json:"provider"               jsonschema:"description=Provisioner to use. Optional in the common schema -- when omitted at provision time the host is probed (multipass daemon reachable -> multipass; macOS with container system services running -> applecontainer; Linux+/dev/kvm+qemu-system-x86_64 -> qemu; else reachable docker daemon -> docker). Per-provider schemas narrow this to a single literal and keep it required."`
 	Name         string            `yaml:"name,omitempty"         json:"name,omitempty"         jsonschema:"default=y-cluster,description=Cluster instance identifier; used as the docker container name / qemu -name / kubeconfig cluster name / prefix for cache files."`
 	Context      string            `yaml:"context,omitempty"      json:"context,omitempty"      jsonschema:"default=local,description=kubeconfig context name to write."`
 	Memory       string            `yaml:"memory,omitempty"       json:"memory,omitempty"       jsonschema:"default=8192,description=Memory in MB. qemu allocates this to the VM; docker passes it to --memory."`
@@ -135,7 +137,7 @@ type CommonConfig struct {
 	PortForwards []PortForward     `yaml:"portForwards,omitempty" json:"portForwards,omitempty" jsonschema:"description=Host->guest TCP port forwards. Defaults to 6443/80/443 when omitted. Must include a guest:6443 entry so the host's kubectl can reach the API server."`
 	Registries   Registries        `yaml:"registries,omitempty"   json:"registries,omitempty"   jsonschema:"description=k3s registries.yaml content. Written to /etc/rancher/k3s/registries.yaml on the node before k3s starts. ${VAR} substitution is supported on credential and endpoint fields."`
 	Gateway      GatewayConfig     `yaml:"gateway,omitempty"      json:"gateway,omitempty"      jsonschema:"description=Bundled Envoy Gateway install. Skip the install entirely (no CRDs / controller / GatewayClass) by setting skip:true; rename the default GatewayClass via name."`
-	CertManager  CertManagerConfig `yaml:"certManager,omitempty"  json:"certManager,omitempty"  jsonschema:"description=Bundled cert-manager install with y-cluster's CA ClusterIssuer. qemu and docker install it; skip the install entirely (no CRDs / controller / cainjector / webhook / issuers) by setting skip:true. The other providers never install it."`
+	CertManager  CertManagerConfig `yaml:"certManager,omitempty"  json:"certManager,omitempty"  jsonschema:"description=Bundled cert-manager install with y-cluster's CA ClusterIssuer. qemu, docker and applecontainer install it; skip the install entirely (no CRDs / controller / cainjector / webhook / issuers) by setting skip:true. The other providers never install it."`
 	Storage      StorageConfig     `yaml:"storage,omitempty"      json:"storage,omitempty"      jsonschema:"description=Bundled local-path-provisioner install. Defaults give a predictable on-disk layout (/data/yolean/<ns>_<pvc>) and Retain reclaim so PV content survives PVC delete and an appliance upgrade rebinds the same directory by name."`
 	Lifetime     LifetimeConfig    `yaml:"lifetime,omitempty"    json:"lifetime,omitempty"     jsonschema:"description=Cost-control auto-expiry. maxRun sets a wall-clock budget counted from when the cluster STARTS (not from provision); on expiry a local cluster runs onExpiry (stop by default) and a GCP appliance is deleted by GCP-native max-run-duration. Empty maxRun disables."`
 }
@@ -362,8 +364,9 @@ func (g GatewayConfig) validateRelease() error {
 //   - skip: false (default)  install cert-manager and the issuers
 //   - skip: true             no cert-manager CRDs, deployments, or issuers
 //
-// qemu and docker install it. multipass, hetzner and glesys never do,
-// so skip:true holds on every provider and the key stays portable.
+// qemu, docker and applecontainer install it. multipass, hetzner and
+// glesys never do, so skip:true holds on every provider and the key
+// stays portable.
 type CertManagerConfig struct {
 	// Skip omits the entire install. Useful for test clusters that
 	// issue no certificates: saves the release manifest download, three

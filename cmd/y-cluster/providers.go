@@ -7,6 +7,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/Yolean/y-cluster/pkg/provision/applecontainer"
 	"github.com/Yolean/y-cluster/pkg/provision/config"
 	"github.com/Yolean/y-cluster/pkg/provision/docker"
 	"github.com/Yolean/y-cluster/pkg/provision/glesys"
@@ -90,6 +91,22 @@ var providers = map[string]providerOps{
 		hostPorts: func(cfg config.ProviderConfig) []string { return forwardHostPorts(cfg.Common().PortForwards) },
 		stop: func(ctx context.Context, _, clusterName string, logger *zap.Logger) error {
 			return docker.Stop(ctx, clusterName, logger)
+		},
+	},
+	config.ProviderApplecontainer: {
+		provision: func(ctx context.Context, cfg config.ProviderConfig, logger *zap.Logger) (string, error) {
+			a := cfg.(*config.ApplecontainerConfig)
+			if _, err := applecontainer.Provision(ctx, *a, logger); err != nil {
+				return "", err
+			}
+			return fmt.Sprintf("container exec -it %s sh", a.Name), nil
+		},
+		teardown: func(_ context.Context, cfg config.ProviderConfig, keepDisk bool, logger *zap.Logger) error {
+			return applecontainer.TeardownConfig(*cfg.(*config.ApplecontainerConfig), keepDisk, logger)
+		},
+		hostPorts: func(cfg config.ProviderConfig) []string { return forwardHostPorts(cfg.Common().PortForwards) },
+		stop: func(ctx context.Context, _, clusterName string, logger *zap.Logger) error {
+			return applecontainer.Stop(ctx, clusterName, logger)
 		},
 	},
 	config.ProviderMultipass: {

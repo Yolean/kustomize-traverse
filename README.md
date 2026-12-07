@@ -12,13 +12,15 @@ $ y-cluster --help        # full subcommand list
 ```
 
 Providers, picked by `provider:` in `y-cluster-provision.yaml` (or
-discovered when omitted: multipass, then qemu, then docker):
+discovered when omitted: multipass, then applecontainer, then qemu,
+then docker):
 
 | provider | cluster node | where |
 |---|---|---|
 | `qemu` | k3s in a KVM VM | Linux with `/dev/kvm`; the only provider that exports appliances |
 | `docker` | k3s in a container | anywhere a docker daemon runs; what CI uses |
 | `multipass` | k3s in a Multipass VM | macOS and Linux |
+| `applecontainer` | k3s in a container on Apple's [container](https://github.com/apple/container) tool, its own micro-VM | macOS 26; the smallest local footprint; `stop` and `start` give back the memory the VM never returns; the first run makes macOS ask whether `container-runtime-linux` may find devices on local networks, and it needs Allow, because the published ports (the API server's included) reach the VM over vmnet |
 | `hetzner` | k3s on a Hetzner Cloud server | paid; tears itself down in-cluster when `lifetime` expires |
 | `glesys` | Talos Linux on a GleSYS KVM server | paid; the node and a kubeconfig context, nothing installed on top; `talosctl` for node access |
 | `host` | k3s on a machine y-cluster does not create | the machine's own tooling applies `k3s bundle` as root; `kubeconfig import` and `platform install` do the rest; `provision` and `teardown` refuse it |
@@ -27,8 +29,8 @@ Subcommand groups:
 
 - **provision / teardown** -- bring a k3s cluster up with Envoy
   Gateway and local-path storage installed, or remove it. `teardown`
-  without `-c` lists the clusters this host knows about. qemu and
-  docker clusters also get cert-manager with y-cluster's CA
+  without `-c` lists the clusters this host knows about. qemu,
+  docker and applecontainer clusters also get cert-manager with y-cluster's CA
   ClusterIssuer (`y-cluster-ca`); `certManager: {skip: true}` in
   `y-cluster-provision.yaml` leaves it out, as `gateway: {skip: true}`
   does Envoy Gateway.
@@ -41,7 +43,7 @@ Subcommand groups:
   `platform install --check` reports drift without applying.
 - **stop / start / pause / resume** -- keep the disk, drop the
   compute. `stop` works on every provider; the rest are qemu-only
-  (`start` also handles hetzner).
+  (`start` also handles hetzner, glesys and applecontainer).
 - **prepare-export / export / import, manifests add / replace / rm**
   -- the appliance path: ship a qemu cluster's disk as qcow2, raw,
   vmdk, ova or a GCE image tarball, with its `/data/yolean` as a

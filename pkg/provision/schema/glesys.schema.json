@@ -73,7 +73,7 @@
         },
         "certManager": {
           "$ref": "#/$defs/CertManagerConfig",
-          "description": "Bundled cert-manager install with y-cluster's CA ClusterIssuer. qemu and docker install it; skip the install entirely (no CRDs / controller / cainjector / webhook / issuers) by setting skip:true. The other providers never install it."
+          "description": "Bundled cert-manager install with y-cluster's CA ClusterIssuer. qemu"
         },
         "cni": {
           "default": "cilium",
@@ -139,7 +139,7 @@
         },
         "provider": {
           "const": "glesys",
-          "description": "Provisioner to use. Optional in the common schema -- when omitted at provision time the host is probed (multipass daemon reachable -\u003e multipass; Linux+/dev/kvm+qemu-system-x86_64 -\u003e qemu; else reachable docker daemon -\u003e docker). Per-provider schemas narrow this to a single literal and keep it required.",
+          "description": "Provisioner to use. Optional in the common schema -- when omitted at provision time the host is probed (multipass daemon reachable -\u003e multipass; macOS with container system services running -\u003e applecontainer; Linux+/dev/kvm+qemu-system-x86_64 -\u003e qemu; else reachable docker daemon -\u003e docker). Per-provider schemas narrow this to a single literal and keep it required.",
           "type": "string"
         },
         "registries": {
