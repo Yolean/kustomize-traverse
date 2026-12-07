@@ -1,0 +1,11 @@
+{
+  "name": "y-cluster",
+  "private": true,
+  "description": "Tasks for turbo only, run with a standalone turbo binary on PATH; Go needs no dependencies here. packageManager is required by turbo, and its binary (npm) must be on PATH to run the scripts.",
+  "packageManager": "npm@10.9.2",
+  "scripts": {
+    "checks": "./test.sh",
+    "compile": "scripts/build-linux.sh",
+    "contain": "cd cmd/y-cluster && contain build --metadata-file target/contain-metadata.json"
+  }
+}

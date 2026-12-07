@@ -8,3 +8,9 @@
 /y-cluster
 /schemagen
 /kustomize-traverse
+
+# scripts/build-linux.sh output, packaged by cmd/y-cluster/contain.yaml
+/cmd/y-cluster/target/
+
+# turbo run summaries (turbo run <task> --summarize)
+/.turbo/
