@@ -16,7 +16,7 @@ import (
 func TestConfigTags_YAMLAndJSONNamesAgree(t *testing.T) {
 	var walk func(t *testing.T, typ reflect.Type, path string)
 	walk = func(t *testing.T, typ reflect.Type, path string) {
-		for typ.Kind() == reflect.Ptr || typ.Kind() == reflect.Slice || typ.Kind() == reflect.Map {
+		for typ.Kind() == reflect.Pointer || typ.Kind() == reflect.Slice || typ.Kind() == reflect.Map {
 			typ = typ.Elem()
 		}
 		if typ.Kind() != reflect.Struct {
