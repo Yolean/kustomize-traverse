@@ -65,6 +65,30 @@ trap 'rm -rf "$(dirname "$bin")"' EXIT
 go build -o "$bin" ./cmd/y-cluster
 Y_CLUSTER_BIN="$bin" bash scripts/e2e-binary-smoke.sh
 
+# scripts/build-linux.sh is what `turbo run compile` and the image build run. Build one
+# platform that runs here into a temporary directory, so cmd/y-cluster/target is left
+# alone, once without VERSION (main.go's default) and once with it.
+if [ "$(go env GOOS)" = linux ]; then
+  echo
+  echo "==> scripts/build-linux.sh version handling"
+  build_dir=$(dirname "$bin")/build-linux
+  platform="linux/$(go env GOARCH)"
+  env -u VERSION TARGET_DIR="$build_dir" PLATFORMS="$platform" bash scripts/build-linux.sh
+  out=$("$build_dir/$platform/y-cluster" --version)
+  echo "$out"
+  if ! grep -Eq ' version dev( |$)' <<<"$out"; then
+    echo "FAIL: build-linux.sh without VERSION: expected version dev, got: $out" >&2
+    exit 1
+  fi
+  VERSION=test-1 TARGET_DIR="$build_dir" PLATFORMS="$platform" bash scripts/build-linux.sh
+  out=$("$build_dir/$platform/y-cluster" --version)
+  echo "$out"
+  if ! grep -Eq ' version test-1( |$)' <<<"$out"; then
+    echo "FAIL: build-linux.sh with VERSION=test-1: expected version test-1, got: $out" >&2
+    exit 1
+  fi
+fi
+
 if ! docker info >/dev/null 2>&1; then
   echo
   echo "Docker daemon not reachable; skipping e2e."
