@@ -131,7 +131,7 @@ func Apply(v any, lookup LookupFunc) error {
 		return fmt.Errorf("envsubst.Apply: nil target")
 	}
 	rv := reflect.ValueOf(v)
-	if rv.Kind() != reflect.Ptr || rv.IsNil() {
+	if rv.Kind() != reflect.Pointer || rv.IsNil() {
 		return fmt.Errorf("envsubst.Apply: target must be a non-nil pointer, got %T", v)
 	}
 	if lookup == nil {
@@ -142,7 +142,7 @@ func Apply(v any, lookup LookupFunc) error {
 
 func walk(v reflect.Value, path []string, taggedHere bool, lookup LookupFunc) error {
 	switch v.Kind() {
-	case reflect.Ptr, reflect.Interface:
+	case reflect.Pointer, reflect.Interface:
 		if v.IsNil() {
 			return nil
 		}
