@@ -190,6 +190,10 @@ Two mechanisms control behaviour, deliberately separate:
     starts." Tree-wide aggregation pulls in CUE files reachable
     via kustomize resources/components/bases, so an overlay
     inherits its base's imports automatically.
+    An import of another CUE module is found under the module's
+    cue.mod/pkg/<import path>, usually a symlink to a checkout of
+    it. A unit there (a kustomization) is converged first, at its
+    real path.
 
   Checks after one apply   -- yconverge.cue files anywhere in
     the kustomize tree of the target. Every check runs after
