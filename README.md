@@ -20,7 +20,7 @@ then docker):
 | `qemu` | k3s in a KVM VM | Linux with `/dev/kvm`; the only provider that exports appliances |
 | `docker` | k3s in a container | anywhere a docker daemon runs; what CI uses |
 | `multipass` | k3s in a Multipass VM | macOS and Linux |
-| `applecontainer` | k3s in a container on Apple's [container](https://github.com/apple/container) tool, its own micro-VM | macOS 26; the smallest local footprint; `stop` and `start` give back the memory the VM never returns |
+| `applecontainer` | k3s in a container on Apple's [container](https://github.com/apple/container) tool, its own micro-VM | macOS 26; the smallest local footprint; `stop` and `start` give back the memory the VM never returns; the first run makes macOS ask whether `container-runtime-linux` may find devices on local networks, and it needs Allow, because the published ports (the API server's included) reach the VM over vmnet |
 | `hetzner` | k3s on a Hetzner Cloud server | paid; tears itself down in-cluster when `lifetime` expires |
 | `glesys` | Talos Linux on a GleSYS KVM server | paid; the node and a kubeconfig context, nothing installed on top; `talosctl` for node access |
 | `host` | k3s on a machine y-cluster does not create | the machine's own tooling applies `k3s bundle` as root; `kubeconfig import` and `platform install` do the rest; `provision` and `teardown` refuse it |

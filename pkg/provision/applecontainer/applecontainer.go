@@ -88,6 +88,10 @@ var volumeSizes = map[string]string{
 
 const defaultVolumeSize = "10G"
 
+// localNetworkHint: a denied macOS Local Network permission fails only as a refused or reset
+// connection to the published ports, which the readyz wait reports as a dead apiserver.
+const localNetworkHint = "the published ports reach the VM over vmnet: if macOS asked whether container-runtime-linux may find devices on local networks, it needs Allow (System Settings > Privacy & Security > Local Network)"
+
 // CheckPrerequisites verifies the container CLI is on PATH and its
 // services answer. It does not start them.
 func CheckPrerequisites() error {
@@ -197,7 +201,7 @@ func Provision(ctx context.Context, cfg config.ApplecontainerConfig, logger *zap
 		return nil, fmt.Errorf("merge kubeconfig: %w", err)
 	}
 	if err := docker.WaitHostAPIServer(ctx, cfg.Context, logger); err != nil {
-		return nil, fmt.Errorf("wait for host apiserver: %w\ncontainer logs:\n%s", err, containerLogs(cfg.Name))
+		return nil, fmt.Errorf("wait for host apiserver: %w\n%s\ncontainer logs:\n%s", err, localNetworkHint, containerLogs(cfg.Name))
 	}
 	logger.Info("k3s ready", zap.String("context", cfg.Context))
 
@@ -405,7 +409,7 @@ func Start(ctx context.Context, name, contextName string, logger *zap.Logger) er
 		}
 	}
 	if err := docker.WaitHostAPIServer(ctx, contextName, logger); err != nil {
-		return fmt.Errorf("%w\ncontainer logs:\n%s", err, containerLogs(name))
+		return fmt.Errorf("%w\n%s\ncontainer logs:\n%s", err, localNetworkHint, containerLogs(name))
 	}
 	return nil
 }
