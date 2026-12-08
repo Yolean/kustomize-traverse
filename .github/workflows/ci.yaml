@@ -80,6 +80,12 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      # ubuntu-26.04 boots with 128 inotify instances, below the
+      # docker provisioner's 256: runner-images still appends its
+      # 1280 to /etc/sysctl.conf, which 26.04 no longer reads.
+      # Same values as DOCKERHOST.md's guest.
+      - name: inotify limits for k3s-in-docker
+        run: sudo sysctl -w fs.inotify.max_user_instances=1280 fs.inotify.max_user_watches=655360
       - name: e2e (kwok + docker)
         env:
           KUBECONFIG: ${{ runner.temp }}/e2e-kubeconfig
